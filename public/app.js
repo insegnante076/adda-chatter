@@ -133,10 +133,35 @@ function safeDecode(s) {
 
 // ------------------------------------------------------------------- home
 
+function setInviteMode(active) {
+  const form = $("home-form");
+  const create = $("create-btn");
+  const divider = $("join-create-divider");
+  const keyField = $("key-field");
+  const error = $("home-error");
+  if (active) {
+    form.insertBefore(keyField, error);
+    form.insertBefore(divider, error);
+    form.insertBefore(create, error);
+  } else {
+    form.insertBefore(create, error);
+    form.insertBefore(divider, error);
+    form.insertBefore(keyField, error);
+  }
+  $("invite-note").hidden = !active;
+  $("join-create-label").textContent = active ? "oppure crea una stanza" : "oppure partecipa";
+  $("join-btn").textContent = active ? "Partecipa" : "Entra";
+  $("join-btn").classList.toggle("btn-dark", !active);
+  $("join-btn").classList.toggle("btn-primary", active);
+  $("create-btn").classList.toggle("btn-primary", !active);
+  $("create-btn").classList.toggle("btn-ghost", active);
+}
+
 function showHome() {
   closeRoom();
   $("room").hidden = true;
   $("home").hidden = false;
+  setInviteMode(false);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   document.title = "Sa-Fa discussioni";
   renderRecents();
@@ -802,7 +827,7 @@ window.addEventListener("hashchange", () => {
   showHome();
   if (k) {
     $("key-input").value = displayKey(k);
-    $("invite-note").hidden = false;
+    setInviteMode(true);
     $("name-input").focus();
   }
 })();
