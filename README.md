@@ -9,6 +9,8 @@ the room key, so the server stores and relays only scrambled text.
   no database setup, and no server to maintain. If you go over the free daily
   limit, requests are refused until midnight UTC. You are never billed.
 - **No accounts.** Pick a name, create a room, and send the key or invite link.
+- **Shared discussion titles.** Give each room a topic; titles are encrypted
+  with the room key and shown to everyone who joins.
 - **End-to-end encrypted.** AES-256-GCM, with keys derived in the browser
   using PBKDF2. The server never sees room keys, names or message text.
 - **Real-time.** Messages arrive instantly. The app shows who's online and who's
@@ -98,7 +100,7 @@ chat with yourself. Encryption needs a secure context, so use `localhost` or
 |---|---|
 | Hashed room IDs | Room keys |
 | When messages are sent, and their size | Message text |
-| How many people are connected | Names |
+| How many people are connected | Names and discussion titles |
 | IP addresses (standard for any web server) | Typing contents |
 
 ### Limits and trade-offs

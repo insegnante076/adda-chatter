@@ -13,7 +13,7 @@ import { DurableObject } from "cloudflare:workers";
 const ROOM_ID_RE = /^[a-f0-9]{64}$/; // SHA-256 hex, derived client-side
 const MAX_HISTORY = 200; // messages kept per room
 const MAX_BLOB = 16 * 1024; // max size of one encrypted message (chars)
-const MAX_PRESENCE = 1024; // max size of encrypted nickname / typing blobs
+const MAX_PRESENCE = 1024; // max size of encrypted presence and title blobs
 const MAX_PEERS = 50; // max simultaneous connections per room
 const ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000; // delete room after 7 days idle
 const RATE_WINDOW_MS = 10_000;
@@ -91,9 +91,10 @@ export class ChatRoom extends DurableObject {
       )
       .toArray()
       .reverse();
+    const title = await this.ctx.storage.get("title");
 
     server.send(
-      JSON.stringify({ t: "welcome", sid, peers: this.presenceList() })
+      JSON.stringify({ t: "welcome", sid, peers: this.presenceList(), title })
     );
     // History goes out in small batches to keep each frame well under limits.
     for (let i = 0; i < history.length; i += 25) {
@@ -162,6 +163,18 @@ export class ChatRoom extends DurableObject {
         att.presence = msg.blob;
         ws.serializeAttachment(att);
         this.broadcast({ t: "peers", peers: this.presenceList() });
+        return;
+      }
+
+      // The room topic stays encrypted at rest and is shared with new members.
+      case "title": {
+        if (!this.validBlob(msg.blob, MAX_PRESENCE)) {
+          return this.sendErr(ws, "Contenuto non valido");
+        }
+        ws.serializeAttachment(att);
+        await this.ctx.storage.put("title", msg.blob);
+        this.broadcast({ t: "title", blob: msg.blob });
+        await this.touch();
         return;
       }
 

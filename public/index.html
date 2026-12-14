@@ -91,7 +91,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" class="fill" /><circle cx="12" cy="12" r="1.6" class="fill" /><circle cx="12" cy="19" r="1.6" class="fill" /></svg>
       </button>
       <div class="menu" id="menu" role="menu" hidden>
-        <button role="menuitem" data-action="rename">Rinomina stanza</button>
+        <button role="menuitem" data-action="rename">Modifica titolo</button>
         <button role="menuitem" data-action="clear" class="danger">Cancella la cronologia per tutti</button>
         <button role="menuitem" data-action="forget">Esci e dimentica questa stanza</button>
       </div>
@@ -147,17 +147,17 @@
   </form>
 </dialog>
 
-<!-- ============ Rename dialog ============ -->
+<!-- ============ Room title dialog ============ -->
 <dialog id="rename-dialog" class="sheet">
   <form method="dialog" class="sheet-inner">
-    <h2 class="sheet-title">Rinomina stanza</h2>
-    <p class="sheet-sub">Il nome viene salvato solo su questo dispositivo; gli altri non lo vedranno.</p>
+    <h2 class="sheet-title">Titolo della discussione</h2>
+    <p class="sheet-sub">Il titolo è condiviso con tutti i partecipanti e cifrato come i messaggi. Chiunque abbia la chiave può modificarlo.</p>
     <label class="field">
-      <span class="field-label">Nome della stanza</span>
-      <input id="rename-input" maxlength="40">
+      <span class="field-label">Titolo</span>
+      <input id="rename-input" maxlength="60" placeholder="Di cosa si discute?" required>
     </label>
     <div class="sheet-actions">
-      <button value="ok" class="btn btn-primary">Salva nome</button>
+      <button value="ok" class="btn btn-primary">Salva titolo</button>
       <button value="cancel" class="btn btn-ghost">Annulla</button>
     </div>
   </form>

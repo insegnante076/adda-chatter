@@ -191,21 +191,22 @@ function renderRecents() {
   recents.sort((a, b) => b.last - a.last);
   $("recent").hidden = recents.length === 0;
   for (const r of recents) {
+    const title = r.title || defaultRoomTitle(r.key);
     const li = document.createElement("li");
     const openBtn = el("button", "recent-open");
     openBtn.type = "button";
-    openBtn.append(el("span", "recent-name", r.label), el("span", "recent-meta", "Aperta " + relTime(r.last)));
+    openBtn.append(el("span", "recent-name", title), el("span", "recent-meta", "Aperta " + relTime(r.last)));
     openBtn.addEventListener("click", () => {
       if (!takeName()) return;
       openRoom(r.key);
     });
     const forget = el("button", "recent-forget");
     forget.type = "button";
-    forget.setAttribute("aria-label", "Dimentica " + r.label);
+    forget.setAttribute("aria-label", "Dimentica " + title);
     forget.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     forget.addEventListener("click", async () => {
       const ok = await confirmBox(
-        `Dimenticare “${r.label}”?`,
+        `Dimenticare “${title}”?`,
         "La stanza verrà rimossa da questo dispositivo. Potrai partecipare di nuovo usando la chiave.",
         "Dimentica stanza"
       );
@@ -219,10 +220,14 @@ function renderRecents() {
   }
 }
 
+function defaultRoomTitle(key) {
+  return "Stanza " + displayKey(key).slice(0, 4);
+}
+
 function saveRecent(key, patch = {}) {
   let r = recents.find((x) => x.key === key);
   if (!r) {
-    r = { key, label: "Stanza " + displayKey(key).slice(0, 4), last: Date.now() };
+    r = { key, title: "", last: Date.now() };
     recents.push(r);
   }
   Object.assign(r, { last: Date.now() }, patch);
@@ -238,7 +243,7 @@ async function openRoom(key, { created = false } = {}) {
   const saved = saveRecent(key);
   const r = {
     key,
-    label: saved.label,
+    label: saved.title || defaultRoomTitle(key),
     aes: null,
     roomId: null,
     ws: null,
@@ -331,6 +336,7 @@ async function handle(r, d) {
       r.retry = 0;
       r.ws.send(JSON.stringify({ t: "hello", blob: await seal(r.aes, { n: me.name, u: me.uid }) }));
       await updatePeers(r, d.peers);
+      if (d.title) await receiveRoomTitle(r, d.title);
       setConn("on");
       break;
     }
@@ -348,6 +354,9 @@ async function handle(r, d) {
       break;
     case "peers":
       await updatePeers(r, d.peers);
+      break;
+    case "title":
+      await receiveRoomTitle(r, d.blob);
       break;
     case "eph": {
       const p = await open(r.aes, d.blob);
@@ -372,6 +381,31 @@ async function handle(r, d) {
       toast(d.error);
       break;
   }
+}
+
+async function receiveRoomTitle(r, blob) {
+  const payload = await open(r.aes, blob);
+  if (room !== r || !payload || payload.k !== "title" || typeof payload.x !== "string") return;
+  const title = payload.x.replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!title) return;
+  r.label = title;
+  saveRecent(r.key, { title });
+  $("room-name").textContent = title;
+  setTitle();
+}
+
+async function sendRoomTitle(r, title) {
+  const ws = r.ws;
+  if (!ws || ws.readyState !== 1 || !r.sid) {
+    toast("Connessione non disponibile: il titolo non è stato salvato.");
+    return;
+  }
+  const blob = await seal(r.aes, { k: "title", x: title });
+  if (room !== r || ws !== r.ws || ws.readyState !== 1) {
+    toast("Connessione interrotta: il titolo non è stato salvato.");
+    return;
+  }
+  ws.send(JSON.stringify({ t: "title", blob }));
 }
 
 async function addMessage(r, item, fromHistory) {
@@ -626,13 +660,10 @@ menu.addEventListener("click", async (e) => {
     d.showModal();
     d.addEventListener(
       "close",
-      () => {
-        const label = $("rename-input").value.replace(/\s+/g, " ").trim().slice(0, 40);
-        if (d.returnValue !== "ok" || !label || room !== r) return;
-        r.label = label;
-        saveRecent(r.key, { label });
-        $("room-name").textContent = label;
-        setTitle();
+      async () => {
+        const title = $("rename-input").value.replace(/\s+/g, " ").trim().slice(0, 60);
+        if (d.returnValue !== "ok" || !title || room !== r) return;
+        await sendRoomTitle(r, title);
       },
       { once: true }
     );
