@@ -138,7 +138,7 @@ function showHome() {
   $("room").hidden = true;
   $("home").hidden = false;
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-  document.title = "Adda — private chat rooms";
+  document.title = "Sa-Fa discussioni";
   renderRecents();
 }
 
@@ -152,7 +152,7 @@ function homeError(msg, focusEl) {
 function takeName() {
   const name = $("name-input").value.replace(/\s+/g, " ").trim().slice(0, 32);
   if (!name) {
-    homeError("Add your name so people know who's talking.", $("name-input"));
+    homeError("Inserisci il tuo nome, così gli altri sapranno chi sta partecipando.", $("name-input"));
     return null;
   }
   me.name = name;
@@ -169,20 +169,20 @@ function renderRecents() {
     const li = document.createElement("li");
     const openBtn = el("button", "recent-open");
     openBtn.type = "button";
-    openBtn.append(el("span", "recent-name", r.label), el("span", "recent-meta", "Opened " + relTime(r.last)));
+    openBtn.append(el("span", "recent-name", r.label), el("span", "recent-meta", "Aperta " + relTime(r.last)));
     openBtn.addEventListener("click", () => {
       if (!takeName()) return;
       openRoom(r.key);
     });
     const forget = el("button", "recent-forget");
     forget.type = "button";
-    forget.setAttribute("aria-label", "Forget " + r.label);
+    forget.setAttribute("aria-label", "Dimentica " + r.label);
     forget.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     forget.addEventListener("click", async () => {
       const ok = await confirmBox(
-        `Forget “${r.label}”?`,
-        "This removes the room from this device. You can rejoin later with the key.",
-        "Forget room"
+        `Dimenticare “${r.label}”?`,
+        "La stanza verrà rimossa da questo dispositivo. Potrai partecipare di nuovo usando la chiave.",
+        "Dimentica stanza"
       );
       if (!ok) return;
       recents = recents.filter((x) => x.key !== r.key);
@@ -197,7 +197,7 @@ function renderRecents() {
 function saveRecent(key, patch = {}) {
   let r = recents.find((x) => x.key === key);
   if (!r) {
-    r = { key, label: "Room " + displayKey(key).slice(0, 4), last: Date.now() };
+    r = { key, label: "Stanza " + displayKey(key).slice(0, 4), last: Date.now() };
     recents.push(r);
   }
   Object.assign(r, { last: Date.now() }, patch);
@@ -327,7 +327,7 @@ async function handle(r, d) {
     case "eph": {
       const p = await open(r.aes, d.blob);
       if (p && p.k === "typing" && p.u !== me.uid) {
-        r.typing.set(p.u, { name: String(p.n || "Someone").slice(0, 32), until: Date.now() + 4000 });
+        r.typing.set(p.u, { name: String(p.n || "Qualcuno").slice(0, 32), until: Date.now() + 4000 });
         renderTyping(r);
         setTimeout(() => room === r && renderTyping(r), 4100);
       }
@@ -338,8 +338,8 @@ async function handle(r, d) {
       r.seqs.clear();
       r.last = null;
       r.count = 0;
-      const who = d.from === r.sid ? "You" : r.peerBySid.get(d.from) || "Someone";
-      $("log").append(el("p", "sys", `${who} cleared the history.`));
+      const who = d.from === r.sid ? "Tu" : r.peerBySid.get(d.from) || "Qualcuno";
+      $("log").append(el("p", "sys", `${who} ha cancellato la cronologia.`));
       updateEmpty(r);
       break;
     }
@@ -356,7 +356,7 @@ async function addMessage(r, item, fromHistory) {
   if (!p || p.k !== "m" || typeof p.x !== "string") return;
   const m = {
     uid: String(p.u || ""),
-    name: String(p.n || "Someone").slice(0, 32),
+    name: String(p.n || "Qualcuno").slice(0, 32),
     text: p.x.slice(0, MAX_LEN),
     ts: Number(item.ts) || Date.now(),
   };
@@ -409,7 +409,7 @@ async function updatePeers(r, list) {
   for (const p of list || []) {
     const x = await open(r.aes, p.blob);
     if (!x) continue;
-    const name = String(x.n || "Someone").slice(0, 32);
+    const name = String(x.n || "Qualcuno").slice(0, 32);
     bySid.set(p.sid, name);
     people.set(String(x.u), name);
   }
@@ -421,17 +421,17 @@ async function updatePeers(r, list) {
 
 function presenceText(r) {
   const others = [...r.people.entries()].filter(([u]) => u !== me.uid).map(([, n]) => n);
-  if (others.length === 0) return "Only you here";
-  if (others.length === 1) return `You and ${others[0]}`;
-  if (others.length === 2) return `You, ${others[0]} and ${others[1]}`;
-  return `You, ${others[0]} and ${others.length - 1} others`;
+  if (others.length === 0) return "Ci sei solo tu";
+  if (others.length === 1) return `Tu e ${others[0]}`;
+  if (others.length === 2) return `Tu, ${others[0]} e ${others[1]}`;
+  return `Tu, ${others[0]} e altre ${others.length - 1} persone`;
 }
 
 function setConn(state) {
   const dot = $("conn-dot");
   dot.className = "dot" + (state === "on" ? " on" : state === "off" ? " off" : "");
   $("presence-text").textContent =
-    state === "on" && room ? presenceText(room) : state === "off" ? "Reconnecting…" : "Connecting…";
+    state === "on" && room ? presenceText(room) : state === "off" ? "Riconnessione…" : "Connessione in corso…";
 }
 
 function renderTyping(r) {
@@ -442,10 +442,10 @@ function renderTyping(r) {
     names.length === 0
       ? ""
       : names.length === 1
-      ? `${names[0]} is typing…`
+      ? `${names[0]} sta scrivendo…`
       : names.length === 2
-      ? `${names[0]} and ${names[1]} are typing…`
-      : "Several people are typing…";
+      ? `${names[0]} e ${names[1]} stanno scrivendo…`
+      : "Più persone stanno scrivendo…";
 }
 
 function updateEmpty(r) {
@@ -461,7 +461,7 @@ async function send() {
   const text = input.value.replace(/^\n+/, "").replace(/\s+$/, "");
   if (!r || !text.trim()) return;
   if (!r.ws || r.ws.readyState !== 1 || !r.sid) {
-    toast("Not connected yet. Your message is still in the box.");
+    toast("Connessione non ancora attiva. Il messaggio è ancora nel campo di testo.");
     return;
   }
   const blob = await seal(r.aes, { k: "m", u: me.uid, n: me.name, x: text.slice(0, MAX_LEN) });
@@ -509,10 +509,10 @@ function inviteLink() {
 
 function openShare(created = false) {
   if (!room) return;
-  $("share-title").textContent = created ? "Room created" : "Invite people";
+  $("share-title").textContent = created ? "Stanza creata" : "Invita persone";
   $("share-sub").textContent = created
-    ? "Send this key or the invite link to the people you want to chat with."
-    : "Send this key or the invite link to anyone you want in the room.";
+    ? "Condividi questa chiave o il link d'invito con le persone che vuoi coinvolgere nella discussione."
+    : "Condividi questa chiave o il link d'invito con chi vuoi far partecipare alla stanza.";
   const plate = $("plate");
   plate.replaceChildren();
   if (isStandardKey(room.key)) {
@@ -526,8 +526,8 @@ function openShare(created = false) {
   const people = $("people");
   people.replaceChildren();
   if (room.sid) {
-    const names = [...room.people.entries()].map(([u, n]) => (u === me.uid ? "You" : n));
-    people.append(el("strong", "", "In the room now"), document.createTextNode(names.join(", ")));
+    const names = [...room.people.entries()].map(([u, n]) => (u === me.uid ? "Tu" : n));
+    people.append(el("strong", "", "Presenti nella stanza"), document.createTextNode(names.join(", ")));
   }
   $("native-share").hidden = !navigator.share;
   $("share-dialog").showModal();
@@ -550,13 +550,13 @@ async function copyText(text, btn, done) {
   setTimeout(() => (btn.textContent = label), 1600);
 }
 
-$("copy-link").addEventListener("click", (e) => copyText(inviteLink(), e.currentTarget, "Link copied"));
-$("copy-key").addEventListener("click", (e) => copyText(displayKey(room.key), e.currentTarget, "Key copied"));
+$("copy-link").addEventListener("click", (e) => copyText(inviteLink(), e.currentTarget, "Link copiato"));
+$("copy-key").addEventListener("click", (e) => copyText(displayKey(room.key), e.currentTarget, "Chiave copiata"));
 $("native-share").addEventListener("click", async () => {
   try {
     await navigator.share({
-      title: "Join my room on Adda",
-      text: `Join my chat room on Adda. Room key: ${displayKey(room.key)}`,
+      title: "Partecipa alla discussione Sa-Fa",
+      text: `Partecipa alla stanza di discussione Sa-Fa. Chiave: ${displayKey(room.key)}`,
       url: inviteLink(),
     });
   } catch {}
@@ -615,19 +615,19 @@ menu.addEventListener("click", async (e) => {
 
   if (action === "clear") {
     const ok = await confirmBox(
-      "Clear history for everyone?",
-      "This deletes every message in this room for all members. It can't be undone.",
-      "Clear history"
+      "Cancellare la cronologia per tutti?",
+      "Questo eliminerà tutti i messaggi della stanza per ogni partecipante. L'operazione non si può annullare.",
+      "Cancella cronologia"
     );
     if (ok && r.ws && r.ws.readyState === 1) r.ws.send(JSON.stringify({ t: "clear" }));
-    else if (ok) toast("Not connected. Try again in a moment.");
+    else if (ok) toast("Connessione assente. Riprova tra poco.");
   }
 
   if (action === "forget") {
     const ok = await confirmBox(
-      "Leave and forget this room?",
-      "This removes the room from this device. You can rejoin later with the key.",
-      "Forget room"
+      "Uscire e dimenticare questa stanza?",
+      "La stanza verrà rimossa da questo dispositivo. Potrai partecipare di nuovo usando la chiave.",
+      "Dimentica stanza"
     );
     if (!ok) return;
     recents = recents.filter((x) => x.key !== r.key);
@@ -684,16 +684,16 @@ function hueFor(uid) {
 }
 
 function fmtTime(d) {
-  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleTimeString("it-IT", { hour: "numeric", minute: "2-digit" });
 }
 
 function dayLabel(d) {
   const today = new Date();
   const y = new Date(today);
   y.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return "Today";
-  if (d.toDateString() === y.toDateString()) return "Yesterday";
-  return d.toLocaleDateString(undefined, {
+  if (d.toDateString() === today.toDateString()) return "Oggi";
+  if (d.toDateString() === y.toDateString()) return "Ieri";
+  return d.toLocaleDateString("it-IT", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -703,8 +703,8 @@ function dayLabel(d) {
 
 function relTime(ts) {
   const s = Math.round((Date.now() - ts) / 1000);
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  if (s < 60) return "just now";
+  const rtf = new Intl.RelativeTimeFormat("it-IT", { numeric: "auto" });
+  if (s < 60) return "proprio ora";
   if (s < 3600) return rtf.format(-Math.round(s / 60), "minute");
   if (s < 86400) return rtf.format(-Math.round(s / 3600), "hour");
   return rtf.format(-Math.round(s / 86400), "day");
@@ -729,7 +729,7 @@ function toast(msg) {
 
 function setTitle() {
   if (!room) return;
-  document.title = (room.unread ? `(${room.unread}) ` : "") + `${room.label} – Adda`;
+  document.title = (room.unread ? `(${room.unread}) ` : "") + `${room.label} – Sa-Fa discussioni`;
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -767,9 +767,9 @@ $("home-form").addEventListener("submit", (e) => {
   homeError("");
   if (!takeName()) return;
   const key = normalizeKey($("key-input").value);
-  if (!key) return homeError("Enter a room key to join.", $("key-input"));
+  if (!key) return homeError("Inserisci la chiave della stanza a cui vuoi partecipare.", $("key-input"));
   if (!isStandardKey(key) && key.length < 8) {
-    return homeError("That key is too short. Room keys have 20 characters.", $("key-input"));
+    return homeError("La chiave è troppo corta: le chiavi standard hanno 20 caratteri.", $("key-input"));
   }
   $("invite-note").hidden = true;
   $("key-input").value = "";
@@ -791,7 +791,7 @@ window.addEventListener("hashchange", () => {
 
   if (!window.isSecureContext || !crypto.subtle) {
     showHome();
-    homeError("This page must be opened over https to encrypt messages.");
+    homeError("Per cifrare i messaggi, apri questa pagina con HTTPS o su localhost.");
     $("create-btn").disabled = true;
     $("join-btn").disabled = true;
     return;

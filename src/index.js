@@ -28,10 +28,10 @@ export default {
     if (m) {
       const roomId = m[1];
       if (!ROOM_ID_RE.test(roomId)) {
-        return new Response("Invalid room id", { status: 400 });
+        return new Response("Identificativo stanza non valido", { status: 400 });
       }
       if (request.headers.get("Upgrade") !== "websocket") {
-        return new Response("Expected WebSocket", { status: 426 });
+        return new Response("Connessione WebSocket richiesta", { status: 426 });
       }
       const stub = env.ROOMS.get(env.ROOMS.idFromName(roomId));
       return stub.fetch(request);
@@ -43,7 +43,7 @@ export default {
 
     // Anything else under /api is unknown; other paths fall through to assets.
     if (url.pathname.startsWith("/api/")) {
-      return new Response("Not found", { status: 404 });
+      return new Response("Risorsa non trovata", { status: 404 });
     }
     return env.ASSETS.fetch(request);
   },
@@ -72,7 +72,7 @@ export class ChatRoom extends DurableObject {
   async fetch(request) {
     const sockets = this.ctx.getWebSockets();
     if (sockets.length >= MAX_PEERS) {
-      return new Response("Room is full", { status: 429 });
+      return new Response("La stanza è al completo", { status: 429 });
     }
 
     const pair = new WebSocketPair();
@@ -109,13 +109,13 @@ export class ChatRoom extends DurableObject {
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== "string" || raw.length > MAX_BLOB + 512) {
-      return this.sendErr(ws, "Message too large");
+      return this.sendErr(ws, "Messaggio troppo lungo");
     }
     let msg;
     try {
       msg = JSON.parse(raw);
     } catch {
-      return this.sendErr(ws, "Bad JSON");
+      return this.sendErr(ws, "Formato del messaggio non valido");
     }
 
     const att = ws.deserializeAttachment() || {};
@@ -129,13 +129,13 @@ export class ChatRoom extends DurableObject {
     att.n++;
     if (att.n > RATE_MAX) {
       ws.serializeAttachment(att);
-      return this.sendErr(ws, "Slow down — too many messages");
+      return this.sendErr(ws, "Attendi prima di inviare altri messaggi");
     }
 
     switch (msg.t) {
       // A chat message: encrypted blob, stored and broadcast to everyone.
       case "msg": {
-        if (!this.validBlob(msg.blob)) return this.sendErr(ws, "Bad payload");
+        if (!this.validBlob(msg.blob)) return this.sendErr(ws, "Contenuto non valido");
         ws.serializeAttachment(att);
         const row = this.sql
           .exec(
@@ -157,7 +157,7 @@ export class ChatRoom extends DurableObject {
       // Presence: small encrypted blob containing the nickname. Not stored.
       case "hello": {
         if (!this.validBlob(msg.blob, MAX_PRESENCE)) {
-          return this.sendErr(ws, "Bad payload");
+          return this.sendErr(ws, "Contenuto non valido");
         }
         att.presence = msg.blob;
         ws.serializeAttachment(att);
@@ -168,7 +168,7 @@ export class ChatRoom extends DurableObject {
       // Ephemeral events (typing indicator etc). Relayed, never stored.
       case "eph": {
         if (!this.validBlob(msg.blob, MAX_PRESENCE)) {
-          return this.sendErr(ws, "Bad payload");
+          return this.sendErr(ws, "Contenuto non valido");
         }
         ws.serializeAttachment(att);
         this.broadcast({ t: "eph", blob: msg.blob, from: att.sid }, ws);
@@ -184,7 +184,7 @@ export class ChatRoom extends DurableObject {
       }
 
       default:
-        return this.sendErr(ws, "Unknown type");
+        return this.sendErr(ws, "Tipo di messaggio sconosciuto");
     }
   }
 

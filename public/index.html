@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>Adda — private chat rooms</title>
-  <meta name="description" content="Create a private chat room, share the key, and talk. Messages are encrypted on your device.">
+  <title>Sa-Fa discussioni</title>
+  <meta name="description" content="Uno spazio di discussione per la comunità Sa-Fa. Crea una stanza, condividi la chiave e partecipa. I messaggi vengono cifrati sul tuo dispositivo.">
   <meta name="theme-color" content="#1E4D3E">
   <!-- Set content to your repository URL to show a "Source code" link. -->
   <meta name="adda-source" content="https://github.com/michaelnce17/adda-chat">
@@ -19,53 +19,53 @@
 <main id="home" class="view home">
   <div class="home-inner">
     <header class="brand">
-      <span class="wordmark" aria-label="Adda">ADDA</span>
+      <span class="wordmark" aria-label="Sa-Fa discussioni">SA-FA</span>
     </header>
 
-    <h1 class="home-title">Private chat rooms. Share a key, start talking.</h1>
-    <p class="home-lede">Every room has its own key. Messages are locked with that key on your device, so the server only ever holds scrambled text.</p>
+    <h1 class="home-title">Uno spazio di discussione per la comunità Sa-Fa.</h1>
+    <p class="home-lede">Crea una stanza per confrontarti con la comunità. La chiave protegge i messaggi direttamente sul tuo dispositivo: il server conserva solo testo cifrato.</p>
 
-    <p id="invite-note" class="invite-note" hidden>You've been invited to a room. Add your name to join.</p>
+    <p id="invite-note" class="invite-note" hidden>Hai ricevuto un invito a una stanza. Inserisci il tuo nome per partecipare.</p>
 
     <form id="home-form" class="home-form" autocomplete="off">
       <label class="field">
-        <span class="field-label">Your name</span>
-        <input id="name-input" name="name" maxlength="32" placeholder="What should people call you?" required>
+        <span class="field-label">Il tuo nome</span>
+        <input id="name-input" name="name" maxlength="32" placeholder="Come ti chiami?" required>
       </label>
 
-      <button type="button" id="create-btn" class="btn btn-primary btn-wide">Create a room</button>
+      <button type="button" id="create-btn" class="btn btn-primary btn-wide">Crea una stanza</button>
 
-      <div class="or"><span>or join one</span></div>
+      <div class="or"><span>oppure partecipa</span></div>
 
       <label class="field">
-        <span class="field-label">Room key</span>
+        <span class="field-label">Chiave della stanza</span>
         <div class="join-row">
           <input id="key-input" name="key" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters">
-          <button type="submit" id="join-btn" class="btn btn-dark">Join</button>
+          <button type="submit" id="join-btn" class="btn btn-dark">Entra</button>
         </div>
       </label>
       <p id="home-error" class="form-error" role="alert" hidden></p>
     </form>
 
     <section id="recent" class="recent" hidden>
-      <h2 class="section-title">Your rooms</h2>
+      <h2 class="section-title">Le tue stanze</h2>
       <ul id="recent-list" class="recent-list"></ul>
-      <p class="hint">Saved on this device only.</p>
+      <p class="hint">Salvate solo su questo dispositivo.</p>
     </section>
 
     <details class="how">
-      <summary>How it works</summary>
+      <summary>Come funziona</summary>
       <ol>
-        <li>Create a room. You get a 20-character key.</li>
-        <li>Send the key or the invite link to the people you want in the room.</li>
-        <li>Everyone who has the key can read and post. Without the key, the messages can't be read, even by whoever runs the server.</li>
+        <li>Crea una stanza: riceverai una chiave di 20 caratteri.</li>
+        <li>Condividi la chiave o il link d'invito con le persone della comunità che vuoi coinvolgere.</li>
+        <li>Chi ha la chiave può leggere e scrivere nella stanza. Senza la chiave, i messaggi non sono leggibili, nemmeno da chi gestisce il server.</li>
       </ol>
-      <p>Rooms keep the last 200 messages and are deleted after 7 days without activity.</p>
+      <p>Ogni stanza conserva gli ultimi 200 messaggi e viene eliminata dopo 7 giorni di inattività.</p>
     </details>
 
     <footer class="home-foot">
-      Free and open source, MIT licensed.
-      <a id="source-link" href="#" target="_blank" rel="noopener" hidden>Source code</a>
+      Gratuito, con codice sorgente aperto e licenza MIT.
+      <a id="source-link" href="#" target="_blank" rel="noopener" hidden>Codice sorgente</a>
     </footer>
   </div>
 </main>
@@ -73,27 +73,27 @@
 <!-- ============ Room ============ -->
 <section id="room" class="view room" hidden>
   <header class="room-bar">
-    <button class="icon-btn" id="back-btn" aria-label="Back to rooms">
+    <button class="icon-btn" id="back-btn" aria-label="Torna alle stanze">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </button>
     <div class="room-id">
       <h1 id="room-name" class="room-name"></h1>
-      <button id="presence" class="presence" aria-label="People in this room">
-        <span class="dot" id="conn-dot"></span><span id="presence-text">Connecting…</span>
+      <button id="presence" class="presence" aria-label="Persone in questa stanza">
+        <span class="dot" id="conn-dot"></span><span id="presence-text">Connessione in corso…</span>
       </button>
     </div>
-    <button class="key-chip" id="share-btn" aria-label="Show room key and invite people">
+    <button class="key-chip" id="share-btn" aria-label="Mostra la chiave della stanza e invita altre persone">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3" /></svg>
-      <span>Invite</span>
+      <span>Invita</span>
     </button>
     <div class="menu-wrap">
-      <button class="icon-btn" id="menu-btn" aria-label="More options" aria-haspopup="true" aria-expanded="false">
+      <button class="icon-btn" id="menu-btn" aria-label="Altre opzioni" aria-haspopup="true" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" class="fill" /><circle cx="12" cy="12" r="1.6" class="fill" /><circle cx="12" cy="19" r="1.6" class="fill" /></svg>
       </button>
       <div class="menu" id="menu" role="menu" hidden>
-        <button role="menuitem" data-action="rename">Rename room</button>
-        <button role="menuitem" data-action="clear" class="danger">Clear history for everyone</button>
-        <button role="menuitem" data-action="forget">Leave and forget this room</button>
+        <button role="menuitem" data-action="rename">Rinomina stanza</button>
+        <button role="menuitem" data-action="clear" class="danger">Cancella la cronologia per tutti</button>
+        <button role="menuitem" data-action="forget">Esci e dimentica questa stanza</button>
       </div>
     </div>
   </header>
@@ -101,18 +101,18 @@
   <div id="scroller" class="scroller">
     <div id="log" class="log" role="log" aria-live="polite" aria-relevant="additions"></div>
     <div id="empty" class="empty" hidden>
-      <p class="empty-title">No messages yet</p>
-      <p>Invite people with the room key, then say hello.</p>
-      <button class="btn btn-primary" id="empty-share">Invite people</button>
+      <p class="empty-title">Ancora nessun messaggio</p>
+      <p>Invita altre persone con la chiave della stanza e avvia la discussione.</p>
+      <button class="btn btn-primary" id="empty-share">Invita persone</button>
     </div>
-    <div id="unlocking" class="unlocking">Unlocking room…</div>
+    <div id="unlocking" class="unlocking">Accesso alla stanza in corso…</div>
   </div>
 
   <div class="typing" id="typing" aria-live="polite"></div>
 
   <form id="composer" class="composer" autocomplete="off">
-    <textarea id="msg-input" rows="1" maxlength="4000" placeholder="Message" aria-label="Message"></textarea>
-    <button type="submit" class="send-btn" id="send-btn" aria-label="Send">
+    <textarea id="msg-input" rows="1" maxlength="4000" placeholder="Scrivi un messaggio" aria-label="Messaggio"></textarea>
+    <button type="submit" class="send-btn" id="send-btn" aria-label="Invia">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z" /></svg>
     </button>
   </form>
@@ -121,17 +121,17 @@
 <!-- ============ Share dialog ============ -->
 <dialog id="share-dialog" class="sheet">
   <form method="dialog" class="sheet-inner">
-    <h2 id="share-title" class="sheet-title">Invite people</h2>
-    <p id="share-sub" class="sheet-sub">Send this key to anyone you want in the room.</p>
-    <div class="plate" id="plate" aria-label="Room key"></div>
+    <h2 id="share-title" class="sheet-title">Invita persone</h2>
+    <p id="share-sub" class="sheet-sub">Condividi questa chiave con chi vuoi far partecipare alla stanza.</p>
+    <div class="plate" id="plate" aria-label="Chiave della stanza"></div>
     <div class="sheet-actions">
-      <button type="button" class="btn btn-primary" id="copy-link">Copy invite link</button>
-      <button type="button" class="btn btn-ghost" id="copy-key">Copy key</button>
-      <button type="button" class="btn btn-ghost" id="native-share" hidden>Share…</button>
+      <button type="button" class="btn btn-primary" id="copy-link">Copia il link d'invito</button>
+      <button type="button" class="btn btn-ghost" id="copy-key">Copia la chiave</button>
+      <button type="button" class="btn btn-ghost" id="native-share" hidden>Condividi…</button>
     </div>
-    <p class="warn">Anyone with this key can read and post here. Send it only to people you trust.</p>
+    <p class="warn">Chiunque abbia questa chiave può leggere e scrivere qui. Condividila solo con persone di cui ti fidi.</p>
     <div id="people" class="people"></div>
-    <button value="close" class="btn btn-dark btn-wide">Done</button>
+    <button value="close" class="btn btn-dark btn-wide">Fine</button>
   </form>
 </dialog>
 
@@ -142,7 +142,7 @@
     <p class="sheet-sub" id="confirm-body"></p>
     <div class="sheet-actions">
       <button value="ok" class="btn btn-danger" id="confirm-ok"></button>
-      <button value="cancel" class="btn btn-ghost">Cancel</button>
+      <button value="cancel" class="btn btn-ghost">Annulla</button>
     </div>
   </form>
 </dialog>
@@ -150,15 +150,15 @@
 <!-- ============ Rename dialog ============ -->
 <dialog id="rename-dialog" class="sheet">
   <form method="dialog" class="sheet-inner">
-    <h2 class="sheet-title">Rename room</h2>
-    <p class="sheet-sub">The name is only saved on this device. Others won't see it.</p>
+    <h2 class="sheet-title">Rinomina stanza</h2>
+    <p class="sheet-sub">Il nome viene salvato solo su questo dispositivo; gli altri non lo vedranno.</p>
     <label class="field">
-      <span class="field-label">Room name</span>
+      <span class="field-label">Nome della stanza</span>
       <input id="rename-input" maxlength="40">
     </label>
     <div class="sheet-actions">
-      <button value="ok" class="btn btn-primary">Save name</button>
-      <button value="cancel" class="btn btn-ghost">Cancel</button>
+      <button value="ok" class="btn btn-primary">Salva nome</button>
+      <button value="cancel" class="btn btn-ghost">Annulla</button>
     </div>
   </form>
 </dialog>
