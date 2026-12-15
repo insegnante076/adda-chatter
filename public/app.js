@@ -62,12 +62,15 @@ function generateKey() {
 function normalizeKey(input) {
   let s = String(input || "").normalize("NFKC").trim();
   const hashAt = s.indexOf("#k=");
-  if (hashAt !== -1) s = safeDecode(s.slice(hashAt + 3)); // a pasted invite link
+  const isInvite = hashAt !== -1;
+  if (isInvite) s = safeDecode(s.slice(hashAt + 3)); // a pasted invite link
   s = s.toUpperCase().replace(/[\s\-_.]+/g, "");
   // Forgive look-alike characters in typed keys.
   if (/^[0-9A-Z]+$/.test(s)) {
     s = s.replace(/O/g, "0").replace(/[IL]/g, "1").replace(/U/g, "V");
   }
+  // Ignore data appended after a standard key in an invite fragment.
+  if (isInvite && isStandardKey(s.slice(0, KEY_LEN))) return s.slice(0, KEY_LEN);
   return s;
 }
 
@@ -840,7 +843,7 @@ window.addEventListener("online", () => {
 
 function keyFromHash() {
   const m = location.hash.match(/^#k=(.+)$/);
-  return m ? normalizeKey(safeDecode(m[1])) : "";
+  return m ? normalizeKey(location.hash) : "";
 }
 
 $("name-form").addEventListener("submit", (e) => {
