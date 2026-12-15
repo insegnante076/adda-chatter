@@ -15,7 +15,7 @@
     "RATE_LIMIT_WINDOW_SECONDS": "10",
     "RATE_LIMIT_MESSAGES": "40",
     "SHOW_CLEAR_HISTORY": "false",
-    "SHOW_RENAME_TITLE": "true"
+    "SHOW_RENAME_TITLE": "false"
   },
 
   // Static frontend (index.html, app.js, style.css) served from /public.
