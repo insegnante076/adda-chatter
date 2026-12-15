@@ -13,7 +13,8 @@
     "MAX_METADATA_CHARS": "1024",
     "MAX_PEERS_PER_ROOM": "50",
     "RATE_LIMIT_WINDOW_SECONDS": "10",
-    "RATE_LIMIT_MESSAGES": "40"
+    "RATE_LIMIT_MESSAGES": "40",
+    "SHOW_CLEAR_HISTORY": "false"
   },
 
   // Static frontend (index.html, app.js, style.css) served from /public.

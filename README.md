@@ -136,12 +136,14 @@ wrangler.jsonc   Cloudflare bindings, migration and runtime limits
 Configure runtime limits in the `vars` section of `wrangler.jsonc`:
 `MAX_HISTORY_MESSAGES`, `ROOM_TTL_DAYS`, `MAX_MESSAGE_CHARS`,
 `MAX_ENCRYPTED_MESSAGE_CHARS`, `MAX_METADATA_CHARS`, `MAX_PEERS_PER_ROOM`,
-`RATE_LIMIT_WINDOW_SECONDS` and `RATE_LIMIT_MESSAGES`. Set them to positive
-integer strings; the app displays the configured history, expiry and message
-length limits automatically. If you increase `MAX_MESSAGE_CHARS`, also raise
-`MAX_ENCRYPTED_MESSAGE_CHARS` to accommodate the larger ciphertext. To show a
-"Source code" link on the home page, set the `adda-source` meta tag in
-`public/index.html` to your repository URL.
+`RATE_LIMIT_WINDOW_SECONDS` and `RATE_LIMIT_MESSAGES`. Set these to positive
+integer strings. `SHOW_CLEAR_HISTORY` accepts `"true"` or `"false"` and controls
+whether the clear-history action is available; disabling it also makes the
+Worker reject clear-history requests. The app displays the configured history,
+expiry and message length limits automatically. If you increase
+`MAX_MESSAGE_CHARS`, also raise `MAX_ENCRYPTED_MESSAGE_CHARS` to accommodate
+the larger ciphertext. To show a "Source code" link on the home page, set the
+`adda-source` meta tag in `public/index.html` to your repository URL.
 
 ## License
 

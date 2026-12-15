@@ -864,7 +864,8 @@ window.addEventListener("hashchange", () => {
       !Number.isSafeInteger(config.maxHistoryMessages) ||
       config.maxHistoryMessages < 1 ||
       !Number.isSafeInteger(config.roomTtlDays) ||
-      config.roomTtlDays < 1
+      config.roomTtlDays < 1 ||
+      typeof config.showClearHistory !== "boolean"
     ) {
       throw new Error("Configuration response is invalid");
     }
@@ -874,6 +875,7 @@ window.addEventListener("hashchange", () => {
     $("history-unit").textContent = config.maxHistoryMessages === 1 ? "messaggio" : "messaggi";
     $("room-ttl-days").textContent = config.roomTtlDays;
     $("room-ttl-unit").textContent = config.roomTtlDays === 1 ? "giorno" : "giorni";
+    $("clear-history-action").hidden = !config.showClearHistory;
   } catch (error) {
     console.error("Could not load application configuration", error);
     showHome();

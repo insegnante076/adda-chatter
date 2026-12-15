@@ -38,6 +38,7 @@ export default {
           maxMessageChars: config.maxMessageChars,
           maxHistoryMessages: config.maxHistoryMessages,
           roomTtlDays: config.roomTtlDays,
+          showClearHistory: config.showClearHistory,
         },
         { headers: { "Cache-Control": "no-store" } }
       );
@@ -200,6 +201,9 @@ export class ChatRoom extends DurableObject {
 
       // Anyone in the room can wipe its history (they hold the key).
       case "clear": {
+        if (!this.config.showClearHistory) {
+          return this.sendErr(ws, "La cancellazione della cronologia è disattivata");
+        }
         ws.serializeAttachment(att);
         this.sql.exec(`DELETE FROM messages`);
         this.broadcast({ t: "cleared", from: att.sid });

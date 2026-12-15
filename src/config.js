@@ -8,6 +8,12 @@ function positiveInteger(env, name) {
   return value;
 }
 
+function booleanValue(env, name) {
+  if (env[name] === "true") return true;
+  if (env[name] === "false") return false;
+  throw new Error(`Invalid configuration: ${name} must be "true" or "false"`);
+}
+
 export function readConfig(env) {
   const roomTtlDays = positiveInteger(env, "ROOM_TTL_DAYS");
   const rateLimitWindowSeconds = positiveInteger(env, "RATE_LIMIT_WINDOW_SECONDS");
@@ -28,5 +34,6 @@ export function readConfig(env) {
     maxPeersPerRoom: positiveInteger(env, "MAX_PEERS_PER_ROOM"),
     rateLimitWindowMs: rateLimitWindowSeconds * 1000,
     rateLimitMessages: positiveInteger(env, "RATE_LIMIT_MESSAGES"),
+    showClearHistory: booleanValue(env, "SHOW_CLEAR_HISTORY"),
   };
 }
