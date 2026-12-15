@@ -170,14 +170,14 @@
 <!-- ============ Room title dialog ============ -->
 <dialog id="rename-dialog" class="sheet">
   <form method="dialog" class="sheet-inner">
-    <h2 class="sheet-title">Titolo della discussione</h2>
-    <p class="sheet-sub">Il titolo è condiviso con tutti i partecipanti e cifrato come i messaggi. Chiunque abbia la chiave può modificarlo.</p>
+    <h2 id="room-title-heading" class="sheet-title">Titolo della discussione</h2>
+    <p id="room-title-sub" class="sheet-sub">Il titolo è condiviso con tutti i partecipanti e cifrato come i messaggi. Chiunque abbia la chiave può modificarlo.</p>
     <label class="field">
       <span class="field-label">Titolo</span>
-      <input id="rename-input" maxlength="60" placeholder="Di cosa si discute?" required>
+      <input id="room-title-input" maxlength="60" placeholder="Di cosa si discute?" required>
     </label>
     <div class="sheet-actions">
-      <button value="ok" class="btn btn-primary">Salva titolo</button>
+      <button id="room-title-save" value="ok" class="btn btn-primary">Salva titolo</button>
       <button value="cancel" class="btn btn-ghost">Annulla</button>
     </div>
   </form>

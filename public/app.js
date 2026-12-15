@@ -251,12 +251,13 @@ function saveRecent(key, patch = {}) {
 
 // ------------------------------------------------------------------- room
 
-async function openRoom(key, { created = false } = {}) {
+async function openRoom(key, { created = false, initialTitle = "" } = {}) {
   closeRoom();
   const saved = saveRecent(key);
   const r = {
     key,
-    label: saved.title || defaultRoomTitle(key),
+    label: initialTitle || saved.title || defaultRoomTitle(key),
+    initialTitle,
     aes: null,
     roomId: null,
     ws: null,
@@ -350,6 +351,9 @@ async function handle(r, d) {
       r.ws.send(JSON.stringify({ t: "hello", blob: await seal(r.aes, { n: me.name, u: me.uid }) }));
       await updatePeers(r, d.peers);
       if (d.title) await receiveRoomTitle(r, d.title);
+      if (r.initialTitle && (await sendRoomTitle(r, r.initialTitle))) {
+        r.initialTitle = "";
+      }
       setConn("on");
       break;
     }
@@ -411,14 +415,36 @@ async function sendRoomTitle(r, title) {
   const ws = r.ws;
   if (!ws || ws.readyState !== 1 || !r.sid) {
     toast("Connessione non disponibile: il titolo non è stato salvato.");
-    return;
+    return false;
   }
   const blob = await seal(r.aes, { k: "title", x: title });
   if (room !== r || ws !== r.ws || ws.readyState !== 1) {
     toast("Connessione interrotta: il titolo non è stato salvato.");
-    return;
+    return false;
   }
   ws.send(JSON.stringify({ t: "title", blob }));
+  return true;
+}
+
+function openRoomTitleDialog({ initialValue, creating = false, onSave }) {
+  const dialog = $("rename-dialog");
+  $("room-title-heading").textContent = creating ? "Dai un titolo alla discussione" : "Modifica il titolo";
+  $("room-title-sub").textContent = creating
+    ? "Il titolo sarà condiviso e cifrato per tutti i partecipanti."
+    : "Il titolo è condiviso con tutti i partecipanti e cifrato come i messaggi. Chiunque abbia la chiave può modificarlo.";
+  $("room-title-input").value = initialValue;
+  $("room-title-save").textContent = creating ? "Crea stanza" : "Salva titolo";
+  dialog.returnValue = "";
+  dialog.showModal();
+  dialog.addEventListener(
+    "close",
+    async () => {
+      const title = $("room-title-input").value.replace(/\s+/g, " ").trim().slice(0, 60);
+      if (dialog.returnValue !== "ok" || !title) return;
+      await onSave(title);
+    },
+    { once: true }
+  );
 }
 
 async function addMessage(r, item, fromHistory) {
@@ -667,19 +693,10 @@ menu.addEventListener("click", async (e) => {
   const r = room;
 
   if (action === "rename") {
-    const d = $("rename-dialog");
-    $("rename-input").value = r.label;
-    d.returnValue = "";
-    d.showModal();
-    d.addEventListener(
-      "close",
-      async () => {
-        const title = $("rename-input").value.replace(/\s+/g, " ").trim().slice(0, 60);
-        if (d.returnValue !== "ok" || !title || room !== r) return;
-        await sendRoomTitle(r, title);
-      },
-      { once: true }
-    );
+    openRoomTitleDialog({
+      initialValue: r.label,
+      onSave: (title) => room === r && sendRoomTitle(r, title),
+    });
   }
 
   if (action === "clear") {
@@ -841,7 +858,13 @@ $("name-input").addEventListener("input", () => $("name-input").setCustomValidit
 
 $("create-btn").addEventListener("click", () => {
   homeError("");
-  withName(() => openRoom(generateKey(), { created: true }));
+  withName(() =>
+    openRoomTitleDialog({
+      initialValue: "",
+      creating: true,
+      onSave: (initialTitle) => openRoom(generateKey(), { created: true, initialTitle }),
+    })
+  );
 });
 
 $("join-open-btn").addEventListener("click", () => showJoin());
