@@ -9,15 +9,9 @@
  * ciphertext. The server just relays and stores opaque blobs.
  */
 import { DurableObject } from "cloudflare:workers";
+import { readConfig } from "./config.js";
 
 const ROOM_ID_RE = /^[a-f0-9]{64}$/; // SHA-256 hex, derived client-side
-const MAX_HISTORY = 200; // messages kept per room
-const MAX_BLOB = 16 * 1024; // max size of one encrypted message (chars)
-const MAX_PRESENCE = 1024; // max size of encrypted presence and title blobs
-const MAX_PEERS = 50; // max simultaneous connections per room
-const ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000; // delete room after 7 days idle
-const RATE_WINDOW_MS = 10_000;
-const RATE_MAX = 40; // max messages per socket per window
 
 export default {
   async fetch(request, env) {
@@ -35,6 +29,18 @@ export default {
       }
       const stub = env.ROOMS.get(env.ROOMS.idFromName(roomId));
       return stub.fetch(request);
+    }
+
+    if (url.pathname === "/api/config") {
+      const config = readConfig(env);
+      return Response.json(
+        {
+          maxMessageChars: config.maxMessageChars,
+          maxHistoryMessages: config.maxHistoryMessages,
+          roomTtlDays: config.roomTtlDays,
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     if (url.pathname === "/api/health") {
@@ -56,6 +62,7 @@ export default {
 export class ChatRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.config = readConfig(env);
     this.sql = ctx.storage.sql;
     // Keep-alive pings are answered by the runtime without waking the room,
     // so idle connections cost nothing.
@@ -71,7 +78,7 @@ export class ChatRoom extends DurableObject {
 
   async fetch(request) {
     const sockets = this.ctx.getWebSockets();
-    if (sockets.length >= MAX_PEERS) {
+    if (sockets.length >= this.config.maxPeersPerRoom) {
       return new Response("La stanza è al completo", { status: 429 });
     }
 
@@ -87,10 +94,13 @@ export class ChatRoom extends DurableObject {
     const history = this.sql
       .exec(
         `SELECT seq, ts, blob FROM messages ORDER BY seq DESC LIMIT ?`,
-        MAX_HISTORY
+        this.config.maxHistoryMessages
       )
-      .toArray()
-      .reverse();
+      .toArray();
+    if (history.length) {
+      this.sql.exec(`DELETE FROM messages WHERE seq < ?`, history[history.length - 1].seq);
+      history.reverse();
+    }
     const title = await this.ctx.storage.get("title");
 
     server.send(
@@ -109,7 +119,7 @@ export class ChatRoom extends DurableObject {
   }
 
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== "string" || raw.length > MAX_BLOB + 512) {
+    if (typeof raw !== "string" || raw.length > this.config.maxEncryptedMessageChars + 512) {
       return this.sendErr(ws, "Messaggio troppo lungo");
     }
     let msg;
@@ -123,12 +133,12 @@ export class ChatRoom extends DurableObject {
     // Simple fixed-window rate limit per socket, to stay inside free limits.
     // (Kept tiny: attachments are limited to 2 KB.)
     const now = Date.now();
-    if (!att.win || now - att.win >= RATE_WINDOW_MS) {
+    if (!att.win || now - att.win >= this.config.rateLimitWindowMs) {
       att.win = now;
       att.n = 0;
     }
     att.n++;
-    if (att.n > RATE_MAX) {
+    if (att.n > this.config.rateLimitMessages) {
       ws.serializeAttachment(att);
       return this.sendErr(ws, "Attendi prima di inviare altri messaggi");
     }
@@ -148,7 +158,7 @@ export class ChatRoom extends DurableObject {
         // Trim old history.
         this.sql.exec(
           `DELETE FROM messages WHERE seq <= ?`,
-          row.seq - MAX_HISTORY
+          row.seq - this.config.maxHistoryMessages
         );
         this.broadcast({ t: "msg", seq: row.seq, ts: now, blob: msg.blob, from: att.sid });
         await this.touch();
@@ -157,7 +167,7 @@ export class ChatRoom extends DurableObject {
 
       // Presence: small encrypted blob containing the nickname. Not stored.
       case "hello": {
-        if (!this.validBlob(msg.blob, MAX_PRESENCE)) {
+        if (!this.validBlob(msg.blob, this.config.maxMetadataChars)) {
           return this.sendErr(ws, "Contenuto non valido");
         }
         att.presence = msg.blob;
@@ -168,7 +178,7 @@ export class ChatRoom extends DurableObject {
 
       // The room topic stays encrypted at rest and is shared with new members.
       case "title": {
-        if (!this.validBlob(msg.blob, MAX_PRESENCE)) {
+        if (!this.validBlob(msg.blob, this.config.maxMetadataChars)) {
           return this.sendErr(ws, "Contenuto non valido");
         }
         ws.serializeAttachment(att);
@@ -180,7 +190,7 @@ export class ChatRoom extends DurableObject {
 
       // Ephemeral events (typing indicator etc). Relayed, never stored.
       case "eph": {
-        if (!this.validBlob(msg.blob, MAX_PRESENCE)) {
+        if (!this.validBlob(msg.blob, this.config.maxMetadataChars)) {
           return this.sendErr(ws, "Contenuto non valido");
         }
         ws.serializeAttachment(att);
@@ -212,13 +222,13 @@ export class ChatRoom extends DurableObject {
     this.broadcast({ t: "peers", peers: this.presenceList(ws) }, ws);
   }
 
-  // Auto-delete rooms that have been idle for ROOM_TTL_MS.
+  // Auto-delete rooms that have been idle for the configured retention period.
   async alarm() {
     const last = (await this.ctx.storage.get("lastActive")) || 0;
-    if (Date.now() - last >= ROOM_TTL_MS && this.ctx.getWebSockets().length === 0) {
+    if (Date.now() - last >= this.config.roomTtlMs && this.ctx.getWebSockets().length === 0) {
       await this.ctx.storage.deleteAll();
     } else {
-      await this.ctx.storage.setAlarm(last + ROOM_TTL_MS);
+      await this.ctx.storage.setAlarm(last + this.config.roomTtlMs);
     }
   }
 
@@ -228,10 +238,11 @@ export class ChatRoom extends DurableObject {
     const now = Date.now();
     await this.ctx.storage.put("lastActive", now);
     const current = await this.ctx.storage.getAlarm();
-    if (!current) await this.ctx.storage.setAlarm(now + ROOM_TTL_MS);
+    const expiresAt = now + this.config.roomTtlMs;
+    if (!current || current > expiresAt) await this.ctx.storage.setAlarm(expiresAt);
   }
 
-  validBlob(b, max = MAX_BLOB) {
+  validBlob(b, max = this.config.maxEncryptedMessageChars) {
     return typeof b === "string" && b.length > 0 && b.length <= max;
   }
 

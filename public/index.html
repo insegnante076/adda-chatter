@@ -33,7 +33,7 @@
         <input id="name-input" name="name" maxlength="32" placeholder="Come ti chiami?" required>
       </label>
 
-      <button type="button" id="create-btn" class="btn btn-primary btn-wide">Crea una stanza</button>
+      <button type="button" id="create-btn" class="btn btn-primary btn-wide" disabled>Crea una stanza</button>
 
       <div class="or" id="join-create-divider"><span id="join-create-label">oppure partecipa</span></div>
 
@@ -41,7 +41,7 @@
         <span class="field-label">Chiave della stanza</span>
         <div class="join-row">
           <input id="key-input" name="key" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters">
-          <button type="submit" id="join-btn" class="btn btn-dark">Entra</button>
+          <button type="submit" id="join-btn" class="btn btn-dark" disabled>Entra</button>
         </div>
       </label>
       <p id="home-error" class="form-error" role="alert" hidden></p>
@@ -60,7 +60,7 @@
         <li>Condividi la chiave o il link d'invito con le persone della comunità che vuoi coinvolgere.</li>
         <li>Chi ha la chiave può leggere e scrivere nella stanza. Senza la chiave, i messaggi non sono leggibili, nemmeno da chi gestisce il server.</li>
       </ol>
-      <p>Ogni stanza conserva gli ultimi 200 messaggi e viene eliminata dopo 7 giorni di inattività.</p>
+      <p>Ogni stanza conserva gli ultimi <span id="history-limit">—</span> <span id="history-unit">messaggi</span> e viene eliminata dopo <span id="room-ttl-days">—</span> <span id="room-ttl-unit">giorni</span> di inattività.</p>
     </details>
 
     <footer class="home-foot">
@@ -111,7 +111,7 @@
   <div class="typing" id="typing" aria-live="polite"></div>
 
   <form id="composer" class="composer" autocomplete="off">
-    <textarea id="msg-input" rows="1" maxlength="4000" placeholder="Scrivi un messaggio" aria-label="Messaggio"></textarea>
+    <textarea id="msg-input" rows="1" placeholder="Scrivi un messaggio" aria-label="Messaggio"></textarea>
     <button type="submit" class="send-btn" id="send-btn" aria-label="Invia">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z" /></svg>
     </button>

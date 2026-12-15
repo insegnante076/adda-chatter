@@ -15,8 +15,8 @@ const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base32: no I, 
 const KEY_LEN = 20;
 const SALT = "adda-chat/v1";
 const ITERATIONS = 200_000;
-const MAX_LEN = 4000;
 const GROUP_GAP_MS = 5 * 60 * 1000;
+let maxMessageChars = 0;
 
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
@@ -416,7 +416,7 @@ async function addMessage(r, item, fromHistory) {
   const m = {
     uid: String(p.u || ""),
     name: String(p.n || "Qualcuno").slice(0, 32),
-    text: p.x.slice(0, MAX_LEN),
+    text: p.x.slice(0, maxMessageChars),
     ts: Number(item.ts) || Date.now(),
   };
   const mine = m.uid === me.uid;
@@ -523,7 +523,7 @@ async function send() {
     toast("Connessione non ancora attiva. Il messaggio è ancora nel campo di testo.");
     return;
   }
-  const blob = await seal(r.aes, { k: "m", u: me.uid, n: me.name, x: text.slice(0, MAX_LEN) });
+  const blob = await seal(r.aes, { k: "m", u: me.uid, n: me.name, x: text.slice(0, maxMessageChars) });
   r.ws.send(JSON.stringify({ t: "msg", blob }));
   input.value = "";
   r.lastTypingSent = 0;
@@ -837,7 +837,7 @@ window.addEventListener("hashchange", () => {
   if (k && (!room || room.key !== k) && me.name) openRoom(k);
 });
 
-(function init() {
+(async function init() {
   const src = document.querySelector('meta[name="adda-source"]')?.content;
   if (src) {
     $("source-link").href = src;
@@ -852,6 +852,38 @@ window.addEventListener("hashchange", () => {
     $("join-btn").disabled = true;
     return;
   }
+
+  try {
+    const response = await fetch("/api/config");
+    if (!response.ok) throw new Error(`Configuration request failed: ${response.status}`);
+    const config = await response.json();
+    if (
+      !config ||
+      !Number.isSafeInteger(config.maxMessageChars) ||
+      config.maxMessageChars < 1 ||
+      !Number.isSafeInteger(config.maxHistoryMessages) ||
+      config.maxHistoryMessages < 1 ||
+      !Number.isSafeInteger(config.roomTtlDays) ||
+      config.roomTtlDays < 1
+    ) {
+      throw new Error("Configuration response is invalid");
+    }
+    maxMessageChars = config.maxMessageChars;
+    $("msg-input").maxLength = maxMessageChars;
+    $("history-limit").textContent = config.maxHistoryMessages;
+    $("history-unit").textContent = config.maxHistoryMessages === 1 ? "messaggio" : "messaggi";
+    $("room-ttl-days").textContent = config.roomTtlDays;
+    $("room-ttl-unit").textContent = config.roomTtlDays === 1 ? "giorno" : "giorni";
+  } catch (error) {
+    console.error("Could not load application configuration", error);
+    showHome();
+    homeError("Impossibile caricare la configurazione. Ricarica la pagina per riprovare.");
+    $("create-btn").disabled = true;
+    $("join-btn").disabled = true;
+    return;
+  }
+  $("create-btn").disabled = false;
+  $("join-btn").disabled = false;
 
   const k = keyFromHash();
   if (k && me.name) return openRoom(k);

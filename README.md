@@ -15,8 +15,8 @@ the room key, so the server stores and relays only scrambled text.
   using PBKDF2. The server never sees room keys, names or message text.
 - **Real-time.** Messages arrive instantly. The app shows who's online and who's
   typing, and reconnects automatically on flaky mobile networks.
-- **History.** Each room keeps its last 200 messages, so people who join later
-  can catch up. Rooms are deleted after 7 days with no activity.
+- **History.** By default, each room keeps its last 200 messages, so people who
+  join later can catch up. Rooms are deleted after 7 days with no activity.
 - **Mobile-first, with light and dark themes.** No tracking and no third-party
   requests (fonts are self-hosted).
 
@@ -91,7 +91,7 @@ chat with yourself. Encryption needs a secure context, so use `localhost` or
 4. **Server.** A Cloudflare Worker sends each room ID to its own
    [Durable Object](https://developers.cloudflare.com/durable-objects/). The
    Durable Object holds the WebSockets, broadcasts messages and keeps the last
-   200 encrypted messages in SQLite. Through the WebSocket Hibernation API,
+   200 encrypted messages in SQLite by default. Through the WebSocket Hibernation API,
    idle rooms use no compute.
 
 ### What the server can see
@@ -110,8 +110,8 @@ chat with yourself. Encryption needs a secure context, so use `localhost` or
   create a new room and share the new key only with the people you want.
 - Any member can clear the history for everyone.
 - Names aren't verified. Within a room, anyone can type any name.
-- Up to 50 people can be connected to one room at the same time. A text
-  message can be up to 4,000 characters.
+- By default, up to 50 people can be connected to one room at the same time,
+  and a text message can be up to 4,000 characters.
 - On the free plan, each Cloudflare account gets 100,000 requests a day.
   Incoming chat messages count 1/20 of a request each, so that's about two
   million messages a day.
@@ -129,13 +129,19 @@ public/
   fonts/         Self-hosted fonts (SIL Open Font License)
 src/
   index.js       Worker routes and the ChatRoom Durable Object
-wrangler.jsonc   Cloudflare config (Durable Object binding, SQLite migration)
+  config.js      Validation for configurable runtime limits
+wrangler.jsonc   Cloudflare bindings, migration and runtime limits
 ```
 
-To change limits such as history size, room expiry or max people, edit the
-constants at the top of `src/index.js`. To show a "Source code" link on the home
-page, set the `adda-source` meta tag in `public/index.html` to your repository
-URL.
+Configure runtime limits in the `vars` section of `wrangler.jsonc`:
+`MAX_HISTORY_MESSAGES`, `ROOM_TTL_DAYS`, `MAX_MESSAGE_CHARS`,
+`MAX_ENCRYPTED_MESSAGE_CHARS`, `MAX_METADATA_CHARS`, `MAX_PEERS_PER_ROOM`,
+`RATE_LIMIT_WINDOW_SECONDS` and `RATE_LIMIT_MESSAGES`. Set them to positive
+integer strings; the app displays the configured history, expiry and message
+length limits automatically. If you increase `MAX_MESSAGE_CHARS`, also raise
+`MAX_ENCRYPTED_MESSAGE_CHARS` to accommodate the larger ciphertext. To show a
+"Source code" link on the home page, set the `adda-source` meta tag in
+`public/index.html` to your repository URL.
 
 ## License
 

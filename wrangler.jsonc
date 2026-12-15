@@ -4,6 +4,18 @@
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
 
+  // Runtime limits; change these values instead of editing application code.
+  "vars": {
+    "MAX_HISTORY_MESSAGES": "900",
+    "ROOM_TTL_DAYS": "700",
+    "MAX_MESSAGE_CHARS": "4000",
+    "MAX_ENCRYPTED_MESSAGE_CHARS": "16384",
+    "MAX_METADATA_CHARS": "1024",
+    "MAX_PEERS_PER_ROOM": "50",
+    "RATE_LIMIT_WINDOW_SECONDS": "10",
+    "RATE_LIMIT_MESSAGES": "40"
+  },
+
   // Static frontend (index.html, app.js, style.css) served from /public.
   // run_worker_first lets the Worker handle /api/* before assets.
   "assets": {
