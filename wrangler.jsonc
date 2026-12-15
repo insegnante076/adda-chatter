@@ -16,7 +16,7 @@
     "RATE_LIMIT_MESSAGES": "40",
     "SHOW_CLEAR_HISTORY": "false",
     "SHOW_RENAME_TITLE": "false",
-    "SHOW_BACK_BUTTON": "true"
+    "SHOW_BACK_BUTTON": "false"
   },
 
   // Static frontend (index.html, app.js, style.css) served from /public.
