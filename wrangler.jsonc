@@ -14,7 +14,8 @@
     "MAX_PEERS_PER_ROOM": "50",
     "RATE_LIMIT_WINDOW_SECONDS": "10",
     "RATE_LIMIT_MESSAGES": "40",
-    "SHOW_CLEAR_HISTORY": "false"
+    "SHOW_CLEAR_HISTORY": "false",
+    "SHOW_RENAME_TITLE": "true"
   },
 
   // Static frontend (index.html, app.js, style.css) served from /public.

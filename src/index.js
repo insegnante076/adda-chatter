@@ -39,6 +39,7 @@ export default {
           maxHistoryMessages: config.maxHistoryMessages,
           roomTtlDays: config.roomTtlDays,
           showClearHistory: config.showClearHistory,
+          showRenameTitle: config.showRenameTitle,
         },
         { headers: { "Cache-Control": "no-store" } }
       );
