@@ -25,27 +25,31 @@
     <h1 class="home-title">Uno spazio di discussione per la comunità Sa-Fa.</h1>
     <p class="home-lede">Crea una stanza per confrontarti con la comunità. La chiave protegge i messaggi direttamente sul tuo dispositivo: il server conserva solo testo cifrato.</p>
 
-    <p id="invite-note" class="invite-note" hidden>Hai ricevuto un invito a una stanza. Inserisci il tuo nome per partecipare.</p>
-
-    <form id="home-form" class="home-form" autocomplete="off">
-      <label class="field">
-        <span class="field-label">Il tuo nome</span>
-        <input id="name-input" name="name" maxlength="32" placeholder="Come ti chiami?" required>
-      </label>
-
+    <div id="home-actions" class="home-actions">
       <button type="button" id="create-btn" class="btn btn-primary btn-wide" disabled>Crea una stanza</button>
+      <button type="button" id="join-open-btn" class="btn btn-dark btn-wide" disabled>Partecipa a una stanza</button>
+      <button type="button" id="edit-name-btn" class="btn btn-ghost btn-wide">
+        Modifica il tuo nome
+        <span id="saved-name" class="saved-name">Nome non impostato</span>
+      </button>
+    </div>
+    <p id="home-error" class="form-error" role="alert" hidden></p>
 
-      <div class="or" id="join-create-divider"><span id="join-create-label">oppure partecipa</span></div>
-
-      <label class="field" id="key-field">
-        <span class="field-label">Chiave della stanza</span>
-        <div class="join-row">
-          <input id="key-input" name="key" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters">
-          <button type="submit" id="join-btn" class="btn btn-dark" disabled>Entra</button>
-        </div>
-      </label>
-      <p id="home-error" class="form-error" role="alert" hidden></p>
-    </form>
+    <section id="join-panel" class="join-panel" hidden>
+      <button type="button" id="join-back-btn" class="back-link">← Torna alle funzioni</button>
+      <h2 class="section-title">Partecipa a una stanza</h2>
+      <p id="invite-note" class="invite-note" hidden>Hai ricevuto un invito. La chiave della stanza è già inserita.</p>
+      <form id="join-form" class="home-form" autocomplete="off">
+        <label class="field">
+          <span class="field-label">Chiave della stanza</span>
+          <div class="join-row">
+            <input id="key-input" name="key" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters">
+            <button type="submit" id="join-btn" class="btn btn-primary" disabled>Partecipa</button>
+          </div>
+        </label>
+        <p id="join-error" class="form-error" role="alert" hidden></p>
+      </form>
+    </section>
 
     <section id="recent" class="recent" hidden>
       <h2 class="section-title">Le tue stanze</h2>
@@ -69,6 +73,22 @@
     </footer>
   </div>
 </main>
+
+<!-- ============ Name dialog ============ -->
+<dialog id="name-dialog" class="sheet">
+  <form id="name-form" method="dialog" class="sheet-inner">
+    <h2 class="sheet-title">Il tuo nome</h2>
+    <p class="sheet-sub">Questo è il nome che vedranno gli altri partecipanti.</p>
+    <label class="field">
+      <span class="field-label">Nome</span>
+      <input id="name-input" maxlength="32" placeholder="Come ti chiami?" required>
+    </label>
+    <div class="sheet-actions">
+      <button value="ok" class="btn btn-primary">Salva nome</button>
+      <button value="cancel" formnovalidate class="btn btn-ghost">Annulla</button>
+    </div>
+  </form>
+</dialog>
 
 <!-- ============ Room ============ -->
 <section id="room" class="view room" hidden>

@@ -136,6 +136,16 @@ svg .fill { fill: currentColor; stroke: none; }
   padding: .75rem 1rem; border-radius: var(--r-small); margin: 0 0 1.5rem;
 }
 
+.home-actions { display: grid; gap: .85rem; margin-top: 1.75rem; }
+#edit-name-btn { flex-direction: column; gap: .1rem; }
+.saved-name { font-size: .9rem; font-weight: 400; opacity: .8; }
+.join-panel { margin-top: 1.75rem; }
+.join-panel .section-title { margin-bottom: .85rem; }
+.back-link {
+  border: 0; background: none; color: var(--muted);
+  padding: 0; margin-bottom: 1rem; font-weight: 700;
+}
+.back-link:hover { color: var(--ink); }
 .home-form { display: grid; gap: 1.1rem; }
 .field { display: grid; gap: .35rem; }
 .field-label { font-weight: 700; font-size: .95rem; }

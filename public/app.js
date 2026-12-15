@@ -46,7 +46,7 @@ if (!me.uid) {
   me.uid = hex(crypto.getRandomValues(new Uint8Array(8)));
   store.set("uid", me.uid);
 }
-let recents = store.get("rooms", []); // [{ key, label, last }]
+let recents = store.get("rooms", []); // [{ key, title, last }]
 let room = null; // the open room, see openRoom()
 
 // ------------------------------------------------------------ keys & crypto
@@ -133,38 +133,28 @@ function safeDecode(s) {
 
 // ------------------------------------------------------------------- home
 
-function setInviteMode(active) {
-  const form = $("home-form");
-  const create = $("create-btn");
-  const divider = $("join-create-divider");
-  const keyField = $("key-field");
-  const error = $("home-error");
-  if (active) {
-    form.insertBefore(keyField, error);
-    form.insertBefore(divider, error);
-    form.insertBefore(create, error);
-  } else {
-    form.insertBefore(create, error);
-    form.insertBefore(divider, error);
-    form.insertBefore(keyField, error);
-  }
-  $("invite-note").hidden = !active;
-  $("join-create-label").textContent = active ? "oppure crea una stanza" : "oppure partecipa";
-  $("join-btn").textContent = active ? "Partecipa" : "Entra";
-  $("join-btn").classList.toggle("btn-dark", !active);
-  $("join-btn").classList.toggle("btn-primary", active);
-  $("create-btn").classList.toggle("btn-primary", !active);
-  $("create-btn").classList.toggle("btn-ghost", active);
-}
-
-function showHome() {
+function showHome({ preserveInvite = false } = {}) {
   closeRoom();
   $("room").hidden = true;
   $("home").hidden = false;
-  setInviteMode(false);
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  $("home-actions").hidden = false;
+  $("join-panel").hidden = true;
+  $("invite-note").hidden = true;
+  homeError("");
+  joinError("");
+  if (!preserveInvite && location.hash) history.replaceState(null, "", location.pathname + location.search);
   document.title = "Sa-Fa discussioni";
   renderRecents();
+}
+
+function showJoin(key = "") {
+  $("home-actions").hidden = true;
+  $("join-panel").hidden = false;
+  $("invite-note").hidden = !key;
+  $("key-input").value = key ? displayKey(key) : "";
+  joinError("");
+  renderRecents();
+  $("key-input").focus();
 }
 
 function homeError(msg, focusEl) {
@@ -174,22 +164,46 @@ function homeError(msg, focusEl) {
   if (focusEl) focusEl.focus();
 }
 
-function takeName() {
-  const name = $("name-input").value.replace(/\s+/g, " ").trim().slice(0, 32);
-  if (!name) {
-    homeError("Inserisci il tuo nome, così gli altri sapranno chi sta partecipando.", $("name-input"));
-    return null;
+function joinError(msg, focusEl) {
+  const e = $("join-error");
+  e.textContent = msg;
+  e.hidden = !msg;
+  if (focusEl) focusEl.focus();
+}
+
+function withName(action) {
+  if (me.name) {
+    action();
+    return;
   }
-  me.name = name;
-  store.set("name", name);
-  return name;
+  openNameDialog(action);
+}
+
+function openNameDialog(afterSave = null) {
+  const dialog = $("name-dialog");
+  $("name-input").value = me.name;
+  dialog.returnValue = "";
+  dialog.showModal();
+  dialog.addEventListener(
+    "close",
+    () => {
+      if (dialog.returnValue !== "ok") return;
+      const name = $("name-input").value.replace(/\s+/g, " ").trim().slice(0, 32);
+      if (!name) return;
+      me.name = name;
+      store.set("name", name);
+      $("saved-name").textContent = name;
+      afterSave?.();
+    },
+    { once: true }
+  );
 }
 
 function renderRecents() {
   const list = $("recent-list");
   list.replaceChildren();
   recents.sort((a, b) => b.last - a.last);
-  $("recent").hidden = recents.length === 0;
+  $("recent").hidden = recents.length === 0 || $("join-panel").hidden;
   for (const r of recents) {
     const title = r.title || defaultRoomTitle(r.key);
     const li = document.createElement("li");
@@ -197,8 +211,7 @@ function renderRecents() {
     openBtn.type = "button";
     openBtn.append(el("span", "recent-name", title), el("span", "recent-meta", "Aperta " + relTime(r.last)));
     openBtn.addEventListener("click", () => {
-      if (!takeName()) return;
-      openRoom(r.key);
+      withName(() => openRoom(r.key));
     });
     const forget = el("button", "recent-forget");
     forget.type = "button";
@@ -812,24 +825,42 @@ function keyFromHash() {
   return m ? normalizeKey(safeDecode(m[1])) : "";
 }
 
+$("name-form").addEventListener("submit", (e) => {
+  const input = $("name-input");
+  const name = input.value.replace(/\s+/g, " ").trim();
+  if (!name) {
+    e.preventDefault();
+    input.setCustomValidity("Inserisci un nome.");
+    input.reportValidity();
+    return;
+  }
+  input.setCustomValidity("");
+  input.value = name.slice(0, 32);
+});
+$("name-input").addEventListener("input", () => $("name-input").setCustomValidity(""));
+
 $("create-btn").addEventListener("click", () => {
   homeError("");
-  if (!takeName()) return;
-  openRoom(generateKey(), { created: true });
+  withName(() => openRoom(generateKey(), { created: true }));
 });
 
-$("home-form").addEventListener("submit", (e) => {
+$("join-open-btn").addEventListener("click", () => showJoin());
+$("join-back-btn").addEventListener("click", showHome);
+$("edit-name-btn").addEventListener("click", () => openNameDialog());
+
+$("join-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  homeError("");
-  if (!takeName()) return;
+  joinError("");
   const key = normalizeKey($("key-input").value);
-  if (!key) return homeError("Inserisci la chiave della stanza a cui vuoi partecipare.", $("key-input"));
+  if (!key) return joinError("Inserisci la chiave della stanza a cui vuoi partecipare.", $("key-input"));
   if (!isStandardKey(key) && key.length < 8) {
-    return homeError("La chiave è troppo corta: le chiavi standard hanno 20 caratteri.", $("key-input"));
+    return joinError("La chiave è troppo corta: le chiavi standard hanno 20 caratteri.", $("key-input"));
   }
-  $("invite-note").hidden = true;
-  $("key-input").value = "";
-  openRoom(key);
+  withName(() => {
+    $("key-input").value = "";
+    $("invite-note").hidden = true;
+    openRoom(key);
+  });
 });
 
 window.addEventListener("hashchange", () => {
@@ -843,12 +874,13 @@ window.addEventListener("hashchange", () => {
     $("source-link").href = src;
     $("source-link").hidden = false;
   }
-  $("name-input").value = me.name;
+  $("saved-name").textContent = me.name || "Nome non impostato";
 
   if (!window.isSecureContext || !crypto.subtle) {
     showHome();
     homeError("Per cifrare i messaggi, apri questa pagina con HTTPS o su localhost.");
     $("create-btn").disabled = true;
+    $("join-open-btn").disabled = true;
     $("join-btn").disabled = true;
     return;
   }
@@ -881,18 +913,16 @@ window.addEventListener("hashchange", () => {
     showHome();
     homeError("Impossibile caricare la configurazione. Ricarica la pagina per riprovare.");
     $("create-btn").disabled = true;
+    $("join-open-btn").disabled = true;
     $("join-btn").disabled = true;
     return;
   }
   $("create-btn").disabled = false;
+  $("join-open-btn").disabled = false;
   $("join-btn").disabled = false;
 
   const k = keyFromHash();
   if (k && me.name) return openRoom(k);
-  showHome();
-  if (k) {
-    $("key-input").value = displayKey(k);
-    setInviteMode(true);
-    $("name-input").focus();
-  }
+  showHome({ preserveInvite: Boolean(k) });
+  if (k) showJoin(k);
 })();
