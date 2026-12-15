@@ -182,6 +182,7 @@ function withName(action) {
 function openNameDialog(afterSave = null) {
   const dialog = $("name-dialog");
   $("name-input").value = me.name;
+  $("name-input").setCustomValidity("");
   dialog.returnValue = "";
   dialog.showModal();
   dialog.addEventListener(
@@ -843,6 +844,7 @@ function keyFromHash() {
 }
 
 $("name-form").addEventListener("submit", (e) => {
+  if (e.submitter?.value !== "ok") return;
   const input = $("name-input");
   const name = input.value.replace(/\s+/g, " ").trim();
   if (!name) {
