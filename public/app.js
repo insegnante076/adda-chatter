@@ -926,7 +926,8 @@ window.addEventListener("hashchange", () => {
       !Number.isSafeInteger(config.roomTtlDays) ||
       config.roomTtlDays < 1 ||
       typeof config.showClearHistory !== "boolean" ||
-      typeof config.showRenameTitle !== "boolean"
+      typeof config.showRenameTitle !== "boolean" ||
+      typeof config.showBackButton !== "boolean"
     ) {
       throw new Error("Configuration response is invalid");
     }
@@ -938,6 +939,7 @@ window.addEventListener("hashchange", () => {
     $("room-ttl-unit").textContent = config.roomTtlDays === 1 ? "giorno" : "giorni";
     $("clear-history-action").hidden = !config.showClearHistory;
     $("rename-title-action").hidden = !config.showRenameTitle;
+    $("back-btn").hidden = !config.showBackButton;
   } catch (error) {
     console.error("Could not load application configuration", error);
     showHome();

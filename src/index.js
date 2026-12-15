@@ -40,6 +40,7 @@ export default {
           roomTtlDays: config.roomTtlDays,
           showClearHistory: config.showClearHistory,
           showRenameTitle: config.showRenameTitle,
+          showBackButton: config.showBackButton,
         },
         { headers: { "Cache-Control": "no-store" } }
       );

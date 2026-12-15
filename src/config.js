@@ -36,5 +36,6 @@ export function readConfig(env) {
     rateLimitMessages: positiveInteger(env, "RATE_LIMIT_MESSAGES"),
     showClearHistory: booleanValue(env, "SHOW_CLEAR_HISTORY"),
     showRenameTitle: booleanValue(env, "SHOW_RENAME_TITLE"),
+    showBackButton: booleanValue(env, "SHOW_BACK_BUTTON"),
   };
 }

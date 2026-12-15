@@ -141,8 +141,10 @@ integer strings. `SHOW_CLEAR_HISTORY` accepts `"true"` or `"false"` and controls
 whether the clear-history action is available; disabling it also makes the
 Worker reject clear-history requests. `SHOW_RENAME_TITLE` accepts `"true"` or
 `"false"` and controls whether the room title can be edited from the room menu.
-The title can still be set when creating a room. The app displays the configured
-history, expiry and message length limits automatically. If you increase
+The title can still be set when creating a room. `SHOW_BACK_BUTTON` accepts
+`"true"` or `"false"` and controls whether the back button to the room list is
+shown. The app displays the configured history, expiry and message length limits
+automatically. If you increase
 `MAX_MESSAGE_CHARS`, also raise `MAX_ENCRYPTED_MESSAGE_CHARS` to accommodate
 the larger ciphertext. To show a "Source code" link on the home page, set the
 `adda-source` meta tag in `public/index.html` to your repository URL.
